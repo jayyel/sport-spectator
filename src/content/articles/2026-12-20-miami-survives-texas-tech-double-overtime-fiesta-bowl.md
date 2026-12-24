@@ -4,7 +4,7 @@ dek: "The Hurricanes blew three separate leads, got jobbed by replay on a fourth
 section: hurricanes
 author: John Lasak
 date: 2026-12-20
-draft: true
+draft: false
 tags: ["Miami Hurricanes", "College Football Playoff", "Texas Tech", "Darian Mensah", "Fiesta Bowl"]
 ---
 Miami's season should have ended Saturday night. Three different times, actually. The Hurricanes trailed Texas Tech in the fourth quarter, trailed again inside the final minute of regulation, and trailed a third time in the first overtime. Each time they found an answer, and the last one — a Darian Mensah touchdown pass to Cooper Barkate followed by a two-point conversion to Malachi Toney — was enough. Miami beat Texas Tech 35-33 in double overtime at Hard Rock Stadium to win the first-round College Football Playoff game and advance to face No. 2 Utah in the Fiesta Bowl on December 30.
