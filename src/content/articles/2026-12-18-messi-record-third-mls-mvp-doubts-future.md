@@ -4,7 +4,7 @@ dek: "Lionel Miami's captain became the first player in league history to win MV
 section: inter-miami
 author: John Lasak
 date: 2026-12-18
-draft: true
+draft: false
 tags: ["Lionel Messi", "Inter Miami", "MLS MVP", "Inter Miami CF", "MLS"]
 ---
 Lionel Messi has never had a season voters didn't notice. This one, somehow, was his most dominant yet, and it came while he was grieving.
