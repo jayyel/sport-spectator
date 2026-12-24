@@ -4,7 +4,7 @@ dek: "Thompson became just the third player in NBA history to reach 3,000 career
 section: heat
 author: John Lasak
 date: 2026-12-23
-draft: true
+draft: false
 tags: ["Miami Heat", "Klay Thompson", "Giannis Antetokounmpo", "NBA", "Erik Spoelstra"]
 ---
 Klay Thompson made the 3,000th three-pointer of his career Monday night against the Chicago Bulls, a game-tying shot with 2:07 left that helped Miami pull out a 128-122 win. It made him the third player in NBA history to reach that number, joining Stephen Curry and James Harden. He got there in his 962nd career game and his 28th wearing a Heat uniform.
