@@ -790,8 +790,14 @@ renderWire([]); run.innerHTML += run.innerHTML;
 get('/api/wire').then(d => renderWire(d.items || [])).catch(()=>{});
 
 /* ── Games of the week ─────────────────────────────────── */
-function renderGow(games){
+/* Written weekly by scripts/games-of-week.mjs and committed to public/,
+   so a new week is a deploy, not a hand edit. If the file is missing or
+   malformed the static markup below stays as-is. */
+function renderGow(d){
+  const games = (d && d.games) || [];
   if(games.length !== 3) return;
+  const note = document.querySelector('.mq-note');
+  if(note && d.note) note.textContent = d.note;
   document.querySelector('.mq-list').innerHTML = games.map((g,i) => `
     <li><a href="#">
       <span class="rank">${i+1}</span>
@@ -805,7 +811,7 @@ function renderGow(games){
       </div>
     </a></li>`).join('');
 }
-get('/api/games-of-week').then(d => renderGow(d.games || [])).catch(()=>{});
+get('/games-of-week.json').then(renderGow).catch(()=>{});
 
 /* ── Miami slate ───────────────────────────────────────── */
 const fmtWhen = iso => {

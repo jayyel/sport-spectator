@@ -1,0 +1,56 @@
+name: Games of the week
+
+# Picks the week's three games and commits public/games-of-week.json.
+# Astro copies public/ verbatim, so the commit is the whole deploy and the
+# homepage picks it up on the next load. No hand-editing of index.html.
+#
+# Kickoff times, networks and matchups come from ESPN inside the script.
+# The model only ranks the games and writes the sentence.
+
+on:
+  schedule:
+    - cron: '0 11 * * 2'     # Tuesdays, 06:00 ET — after Monday night and
+                             # after the week's TV windows are assigned
+  workflow_dispatch:         # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+
+# A late TV change plus a manual rerun shouldn't race each other.
+concurrency:
+  group: games-of-week
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pick the games
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/games-of-week.mjs
+
+      - name: Commit
+        run: |
+          if [ -n "$(git status --porcelain public/games-of-week.json)" ]; then
+            git config user.name  "Sport Spectator bot"
+            git config user.email "bot@thesportspectator.com"
+            git add public/games-of-week.json
+            git commit -m "Games of the week: $(date -u +%Y-%m-%d)"
+            git push
+            echo "### Games of the week" >> "$GITHUB_STEP_SUMMARY"
+            node -e "
+              const d = require('./public/games-of-week.json');
+              console.log(d.note);
+              d.games.forEach((g, i) => console.log((i+1) + '. ' + g.matchup + ' — ' + g.when));
+            " >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No change." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,0 +1,28 @@
+{
+  "generated": "2026-12-24T20:00:00.000Z",
+  "window": [
+    "2026-12-21",
+    "2026-12-27"
+  ],
+  "note": "Ranked by our desk · Dec 21 – Dec 27",
+  "games": [
+    {
+      "comp": "NBA · Christmas Day",
+      "when": "Fri 2:30 PM · ABC",
+      "matchup": "Heat at Celtics",
+      "why": "The top two in the East are one game apart, and Boston carries a nine-game winning streak into Christmas."
+    },
+    {
+      "comp": "NFL · Christmas Day",
+      "when": "Fri 4:30 PM · Netflix",
+      "matchup": "Bills at Broncos",
+      "why": "Buffalo is 12–2 and Denver 11–3, the best of the NFL's three Christmas games, with the AFC's top seed at stake."
+    },
+    {
+      "comp": "Premier League · Boxing Day",
+      "when": "Sat 3:00 PM · NBC",
+      "matchup": "Man City at Newcastle",
+      "why": "City sit second behind Arsenal and close Boxing Day at St James' Park, where Newcastle have won two straight."
+    }
+  ]
+}

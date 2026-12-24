@@ -12,7 +12,9 @@ const TEAMS = {
   marlins:    { league: 'mlb',   path: 'baseball/mlb',              abbr: 'MIA', name: 'Marlins',     accent: 'mia'  },
   heat:       { league: 'nba',   path: 'basketball/nba',            abbr: 'MIA', name: 'Heat',        accent: 'heat' },
   panthers:   { league: 'nhl',   path: 'hockey/nhl',                abbr: 'FLA', name: 'Panthers',    accent: 'pan'  },
-  intermiami: { league: 'mls',   path: 'soccer/usa.1',              abbr: 'MIA', name: 'Inter Miami', accent: 'imcf' },
+  // espnId: ESPN's soccer endpoints key teams by numeric id, not abbreviation.
+  // `teams/mia/schedule` is not a valid soccer path and 403s on every agent.
+  intermiami: { league: 'mls',   path: 'soccer/usa.1',              abbr: 'MIA', name: 'Inter Miami', accent: 'imcf', espnId: '20232' },
 };
 
 const WIRE_QUERIES = [
@@ -181,17 +183,43 @@ function parseEvent(ev, team) {
  * Calendar entries are the base; anything the scoreboard also knows about
  * gets overlaid on top, so a game in progress shows its real score.
  */
+/**
+ * Walk the scoreboard one day at a time for a single team.
+ *
+ * ESPN mishandles ?dates= RANGES, but a single ?dates=YYYYMMDD is honoured,
+ * so this is a reliable way to see the week ahead without touching the
+ * season endpoint. It costs one request per day, so it only runs for a team
+ * the calendar has nothing for in the window — which is exactly the case
+ * that used to fail silently: a broken schedule URL, a new season, or a
+ * playoff round that isn't on the season endpoint yet.
+ */
+async function sweepTeam(key, team, days, env) {
+  const out = [];
+  for (const ymd of days) {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/${team.path}`
+              + `/scoreboard?dates=${compact(ymd)}`;
+    const { data, error } = await espnFetch(url, env);
+    if (error) continue;
+    for (const ev of data.events || []) {
+      const g = parseEvent(ev, team);
+      if (g) out.push({ ...g, teamKey: key });
+    }
+  }
+  return out;
+}
+
 async function buildSlate(env) {
   const today = etToday();
   const end = shiftDays(today, 6);
+  const days = Array.from({ length: 7 }, (_, i) => shiftDays(today, i));
+  const inWindow = (g) => g.day >= today && g.day <= end;
 
   // Schedule for the next seven days, from the calendar.
   let cal = null;
   try { cal = JSON.parse((await env.SS.get('calendar')) || 'null'); } catch {}
   if (!cal || !cal.byMonth || !Object.keys(cal.byMonth).length) cal = await buildCalendar(env);
 
-  const scheduled = Object.values(cal.byMonth || {}).flat()
-    .filter((g) => g.day >= today && g.day <= end);
+  const scheduled = Object.values(cal.byMonth || {}).flat().filter(inWindow);
 
   // Today's scoreboards, for anything live or already final.
   const keys = Object.keys(TEAMS);
@@ -203,20 +231,42 @@ async function buildSlate(env) {
 
   boards.forEach((b, i) => {
     if (b.error) errors[keys[i]] = b.error;
-    const upcoming = scheduled.filter((g) => g.teamKey === keys[i]).length;
-    diagnostics[keys[i]] = { scheduled: upcoming, onScoreboard: b.games.length };
     for (const g of b.games) live.set(g.id, { ...g, teamKey: keys[i] });
   });
 
-  // Merge. Scoreboard wins on state and score; calendar keeps venue and network
-  // when the scoreboard hasn't published one.
+  // Self-heal. A team with nothing on the calendar for this window gets its
+  // week swept straight off the scoreboard, so one bad schedule response
+  // can no longer erase a team from the site with no error anywhere.
+  const swept = new Map();
+  const healed = [];
+  for (const k of keys) {
+    if (scheduled.some((g) => g.teamKey === k)) continue;
+    const found = (await sweepTeam(k, TEAMS[k], days, env)).filter(inWindow);
+    if (found.length) healed.push(k);
+    for (const g of found) swept.set(g.id, g);
+  }
+
+  keys.forEach((k, i) => {
+    diagnostics[k] = {
+      scheduled:    scheduled.filter((g) => g.teamKey === k).length,
+      onScoreboard: boards[i].games.length,
+      swept:        [...swept.values()].filter((g) => g.teamKey === k).length,
+    };
+  });
+
+  // Merge. Swept games are the floor; the calendar overwrites them with its
+  // richer row; today's scoreboard wins on state and score.
   const merged = new Map();
+  for (const g of swept.values()) merged.set(g.id, g);
   for (const g of scheduled) {
     const l = live.get(g.id);
     merged.set(g.id, l ? { ...g, ...l, network: l.network || g.network } : g);
   }
-  // A game that began last night and is still running belongs here too.
-  for (const [id, g] of live) if (g.state === 'in' && !merged.has(id)) merged.set(id, g);
+  // Anything the scoreboard knows that nothing else did: a game still running
+  // from last night, or one played today the calendar never had.
+  for (const [id, g] of live) {
+    if (!merged.has(id) && (g.state === 'in' || inWindow(g))) merged.set(id, g);
+  }
 
   const games = [...merged.values()]
     .sort((a, b) => {
@@ -230,6 +280,8 @@ async function buildSlate(env) {
     updated: new Date().toISOString(),
     window: [today, end],
     errors,
+    calendarErrors: cal.errors || {},  // a broken schedule feed is now visible here
+    healed,                            // teams rescued by the scoreboard sweep
     diagnostics,
     games,
   };
@@ -387,16 +439,20 @@ async function subscribe(request, env) {
  * The team schedule endpoint returns a whole season in one request, which
  * is far cheaper than walking the scoreboard day by day. Basketball and
  * hockey seasons straddle two calendar years, so those are fetched twice
- * and merged, then everything is filtered to calendar 2026.
+ * and merged, then everything is filtered to the current calendar year.
  */
-const SEASONS = {
-  nfl: [2026], ncaaf: [2026], mlb: [2026],
-  nba: [2026, 2027], nhl: [2026, 2027], mls: [2026],
+// Derived from the current year rather than written down, so this keeps
+// working after New Year without an edit. Basketball and hockey seasons
+// straddle two calendar years, so those pull the next season as well.
+const seasonsFor = (league) => {
+  const y = +etToday().slice(0, 4);
+  return ['nba', 'nhl'].includes(league) ? [y, y + 1] : [y];
 };
 
 async function fetchSeason(key, team, season, env) {
+  const ref = team.espnId || team.abbr.toLowerCase();
   const url = `https://site.api.espn.com/apis/site/v2/sports/${team.path}/teams/`
-            + `${team.abbr.toLowerCase()}/schedule?season=${season}`;
+            + `${ref}/schedule?season=${season}`;
   const { data, error } = await espnFetch(url, env);
   if (error) return { games: [], error };
 
@@ -450,16 +506,19 @@ async function buildCalendar(env) {
   // Sequential rather than parallel: keeps well inside the subrequest cap.
   for (const key of Object.keys(TEAMS)) {
     const team = TEAMS[key];
-    for (const season of SEASONS[team.league] || [2026]) {
+    for (const season of seasonsFor(team.league)) {
       const { games: g, error } = await fetchSeason(key, team, season, env);
       if (error) errors[`${key}:${season}`] = error;
       games = games.concat(g);
     }
   }
 
+  // Tracks the current year instead of a hardcoded one, so the calendar
+  // doesn't empty itself on January 1.
+  const year = etToday().slice(0, 4);
   const seen = new Set();
   games = games
-    .filter((g) => g.day.startsWith('2026'))
+    .filter((g) => g.day.startsWith(year))
     .filter((g) => (seen.has(g.id) ? false : (seen.add(g.id), true)))
     .sort((a, b) => new Date(a.start) - new Date(b.start));
 
@@ -505,18 +564,35 @@ export default {
         const team = TEAMS[key];
         if (!team) return json({ error: 'unknown league', valid: Object.keys(TEAMS) }, 0);
 
-        const url = urlsFor(team)[0];
-        const tried = [];
-        for (const ua of AGENTS) {
-          try {
-            const res = await fetch(url, { headers: { 'user-agent': ua } });
-            const ctype = res.headers.get('content-type') || '';
-            tried.push({ ua, status: res.status, contentType: ctype });
-          } catch (e) {
-            tried.push({ ua, threw: `${e.name}: ${e.message}`.slice(0, 100) });
+        // Both upstream URLs, not just the scoreboard. The calendar is built
+        // from the schedule endpoint, so testing only the scoreboard hid a
+        // permanently broken schedule URL for weeks.
+        const ref = team.espnId || team.abbr.toLowerCase();
+        const targets = {
+          scoreboard: urlsFor(team)[0],
+          schedule: `https://site.api.espn.com/apis/site/v2/sports/${team.path}`
+                  + `/teams/${ref}/schedule?season=${etToday().slice(0, 4)}`,
+        };
+
+        const out = {};
+        for (const [label, url] of Object.entries(targets)) {
+          const tried = [];
+          for (const ua of AGENTS) {
+            try {
+              const res = await fetch(url, { headers: { 'user-agent': ua } });
+              const ctype = res.headers.get('content-type') || '';
+              let events = null;
+              if (res.ok && ctype.includes('json')) {
+                try { events = ((await res.json()).events || []).length; } catch {}
+              }
+              tried.push({ ua, status: res.status, contentType: ctype, events });
+            } catch (e) {
+              tried.push({ ua, threw: `${e.name}: ${e.message}`.slice(0, 100) });
+            }
           }
+          out[label] = { url, tried };
         }
-        return json({ url, cachedAgent: await env.SS.get('espn:ua'), tried }, 0);
+        return json({ cachedAgent: await env.SS.get('espn:ua'), ...out }, 0);
       }
 
       case '/api/wire/debug': {
