@@ -43,6 +43,17 @@ const AGENTS = [
   'Mozilla/5.0 (compatible; SportSpectator/1.0; +https://thesportspectator.com)',
 ];
 
+/**
+ * The only leagues /api/espn will fetch. Keeping this closed is what stops
+ * the route being an open proxy for anything on site.api.espn.com.
+ */
+const ESPN_PATHS = new Set([
+  'football/nfl', 'football/college-football',
+  'basketball/nba', 'basketball/mens-college-basketball',
+  'hockey/nhl', 'baseball/mlb',
+  'soccer/usa.1', 'soccer/eng.1', 'soccer/esp.1', 'soccer/uefa.champions',
+]);
+
 async function espnFetch(url, env) {
   const cached = await env.SS.get('espn:ua');
   const order = cached ? [cached, ...AGENTS.filter((a) => a !== cached)] : AGENTS;
@@ -545,6 +556,26 @@ export default {
       case '/api/slate':          return read('slate', '{"games":[]}', 45);
       case '/api/wire':           return read('wire', '{"items":[]}', 300);
       case '/api/games-of-week':  return read('gow:current', '{"games":[]}', 900);
+
+      /* Scoreboard relay for the weekly games-of-week job.
+         ESPN refuses GitHub's runners outright, but it answers this Worker
+         from Cloudflare's network every few minutes. Rather than hand the
+         job an API key, the route is open and narrow: one scoreboard, one
+         league off the list above, one YYYYMMDD date. It cannot be aimed
+         anywhere else, and it returns only the events. */
+      case '/api/espn': {
+        const path = searchParams.get('path') || '';
+        const date = searchParams.get('date') || '';
+        if (!ESPN_PATHS.has(path))  return json({ error: 'unknown league path' }, 0);
+        if (!/^\d{8}$/.test(date))  return json({ error: 'date must be YYYYMMDD' }, 0);
+
+        const { data, error } = await espnFetch(
+          `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${date}`,
+          env,
+        );
+        if (error) return json({ error }, 0);
+        return json({ events: data.events || [] }, 900);
+      }
       case '/api/calendar':       return read('calendar', '{"byMonth":{}}', 1800);
 
       case '/api/calendar/refresh': {

@@ -94,18 +94,44 @@ const HOME = ['miami', 'inter miami', 'florida panthers'];
 /** Keyed "<path> <YYYY-MM-DD>" so a test can serve the same shapes ESPN does. */
 const fixture = FIXTURE ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : null;
 
+/**
+ * Our own Worker relays scoreboards. ESPN refuses GitHub's runners, but it
+ * answers the Worker from Cloudflare's network, which is where the rest of
+ * the site already gets its scores.
+ */
+const PROXY = process.env.GOW_PROXY || 'https://thesportspectator.com/api/espn';
+let viaProxy = false;
+
+async function getJSON(url) {
+  const res = await fetch(url, { headers: { 'user-agent': UA } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const ctype = res.headers.get('content-type') || '';
+  if (!ctype.includes('json')) throw new Error(`non-JSON ${ctype}`);
+  const data = await res.json();
+  if (data && data.error) throw new Error(String(data.error).slice(0, 90));
+  return data;
+}
+
 async function scoreboard(path, ymd) {
   if (fixture) {
     const hit = fixture[`${path} ${ymd}`];
     if (!hit) throw new Error('not in fixture');
     return hit;
   }
-  const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${compact(ymd)}`;
-  const res = await fetch(url, { headers: { 'user-agent': UA } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const ctype = res.headers.get('content-type') || '';
-  if (!ctype.includes('json')) throw new Error(`non-JSON ${ctype}`);
-  return res.json();
+
+  const relay = `${PROXY}?path=${encodeURIComponent(path)}&date=${compact(ymd)}`;
+  if (viaProxy) return getJSON(relay);
+
+  try {
+    return await getJSON(
+      `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${compact(ymd)}`);
+  } catch (e) {
+    // One direct failure is enough to know. Switch for the rest of the run
+    // instead of waiting out 59 more refusals.
+    viaProxy = true;
+    console.error(`direct ESPN failed (${e.message}) — relaying through ${PROXY}`);
+    return getJSON(relay);
+  }
 }
 
 function parse(ev, label) {
@@ -189,7 +215,8 @@ async function collect() {
     // Say plainly which kind of failure this is. "Every single request
     // failed" means ESPN is refusing us, not that it was a quiet week.
     const total = errors.length === attempted
-      ? `ALL ${attempted} upstream requests failed — ESPN is unreachable or refusing this runner`
+      ? `ALL ${attempted} upstream requests failed — neither ESPN directly nor the `
+        + `relay at ${PROXY} answered. Check that the Worker is deployed.`
       : `${errors.length} of ${attempted} upstream requests failed`;
     console.error(`${total}:\n  ` + errors.slice(0, 8).join('\n  '));
   }
