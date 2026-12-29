@@ -1,6 +1,5 @@
 ---
 import Base from './Base.astro';
-import ArticleCard from './ArticleCard.astro';
 export const SECTION_META = {
   'dolphins':             { label: 'Dolphins',      color: 'dol'    },
   'hurricanes':           { label: 'Hurricanes',    color: 'can'    },
@@ -30,12 +29,15 @@ const ld = {
       <h1>{d.title}</h1>
       {d.dek && <p class="dek">{d.dek}</p>}
       <p class="byline">By {d.author} · <time datetime={iso}>{dateStr}</time></p>
-      <figure>
-        {d.image
-          ? <img src={d.image} alt={d.imageAlt ?? ''} loading="eager" />
-          : <ArticleCard title={d.title} section={d.section} color={meta.color} label={meta.label} />}
-        {d.imageCredit && <figcaption>{d.imageCredit}</figcaption>}
-      </figure>
+      {/* Only a real photograph earns space here. With no image the page
+          goes straight from byline to story, which reads better than a
+          placeholder repeating the headline that is already above it. */}
+      {d.image && (
+        <figure>
+          <img src={d.image} alt={d.imageAlt ?? ''} loading="eager" />
+          {d.imageCredit && <figcaption>{d.imageCredit}</figcaption>}
+        </figure>
+      )}
       <div class="body"><slot /></div>
       {d.tags.length > 0 && (
         <ul class="tags">{d.tags.map((t) => <li>{t}</li>)}</ul>
@@ -53,7 +55,7 @@ const ld = {
 .story .byline{font-size:12px;font-weight:600;color:var(--cream-28);letter-spacing:.04em;margin:20px 0 0;
   padding-bottom:22px;border-bottom:1px solid var(--line)}
 .story figure{margin:26px 0 0}
-.story figure img{width:100%;border-radius:3px;display:block}
+.story figure img{width:100%;border-radius:3px;display:block;max-height:420px;object-fit:cover}
 .story figcaption{font-size:11px;color:var(--cream-28);margin-top:8px}
 .body{font-size:17px;line-height:1.72;color:var(--cream-70)}
 .body p{margin:22px 0}

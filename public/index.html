@@ -247,7 +247,11 @@ nav>a:hover,nav>a[aria-current],.has-sub>a:hover{color:var(--cream);border-botto
 .sec-title{font-size:24px;font-weight:900;letter-spacing:-.015em;margin:0}
 .sec-link{font-size:12px;font-weight:600;color:var(--cream-45)}
 .sec-link:hover{color:var(--cream)}
-.lead{display:grid;grid-template-columns:1.15fr 1fr;gap:26px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:6px;align-items:center}
+/* A picture earns a modest column, not half the row. With no picture the
+   lead is a single column and the headline runs full width. */
+.lead{display:grid;grid-template-columns:240px 1fr;gap:24px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:6px;align-items:start}
+.lead.no-photo{grid-template-columns:1fr}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
 .photo{aspect-ratio:16/10;border-radius:2px;position:relative;overflow:hidden;border:1px solid var(--line-soft);
   background:linear-gradient(135deg,var(--ink-3),var(--ink-2));display:grid;place-items:center}
 .photo:has(img)::after,.photo[style]::after{content:none}
@@ -262,9 +266,10 @@ nav>a:hover,nav>a[aria-current],.has-sub>a:hover{color:var(--cream);border-botto
 .byline{font-size:11px;font-weight:600;color:var(--cream-28);letter-spacing:.06em}
 .stories{list-style:none;margin:0;padding:0}
 .stories li{border-bottom:1px solid var(--line-soft)}
-.stories a{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:center;padding:17px 0}
+.stories a{display:grid;grid-template-columns:52px 1fr auto;gap:16px;align-items:center;padding:17px 0}
+.stories a.no-thumb{grid-template-columns:1fr auto}
 .stories a:hover h4{color:var(--orange)}
-.thumb{width:64px;height:64px;border-radius:2px;background:var(--ink-2);border:1px solid var(--line-soft);display:grid;place-items:center}
+.thumb{width:52px;height:52px;border-radius:2px;background:var(--ink-2);border:1px solid var(--line-soft);display:grid;place-items:center}
 .thumb b{font-size:8px;font-weight:700;letter-spacing:.16em;color:var(--cream-28)}
 .stories h4{font-size:16px;font-weight:700;line-height:1.24;letter-spacing:-.012em;margin:7px 0 0;max-width:58ch}
 .stamp{font-size:11px;font-weight:600;color:var(--cream-28);white-space:nowrap}
@@ -422,6 +427,7 @@ footer .spec{height:2px;width:100%;background:var(--spectrum);opacity:.75;margin
 
   .lead{grid-template-columns:1fr}
   .stories a{grid-template-columns:52px 1fr;row-gap:6px}
+  .stories a.no-thumb{grid-template-columns:1fr}
   .stamp{grid-column:2;justify-self:start}
   .thumb{width:52px;height:52px}
   .main{padding-block:32px 48px;gap:36px}
@@ -622,8 +628,7 @@ footer .spec{height:2px;width:100%;background:var(--spectrum);opacity:.75;margin
       <a class="sec-link" href="/articles/">All coverage</a>
     </div>
 
-    <article class="lead" id="lead">
-      <div class="photo"><span class="corner c1"></span><span class="corner c2"></span></div>
+    <article class="lead no-photo" id="lead">
       <div>
         <span class="tag" style="color:var(--can)"><i></i>Hurricanes</span>
         <h3>Miami's defensive front looked like the best unit in the ACC. Notre Dame is the real test.</h3>
@@ -633,13 +638,13 @@ footer .spec{height:2px;width:100%;background:var(--spectrum);opacity:.75;margin
     </article>
 
     <ul class="stories">
-      <li><a href="#"><span class="thumb"><b>IMG</b></span><span><span class="tag" style="color:var(--dol)"><i></i>Dolphins</span><h4>Week 1 in Indianapolis is a schedule gift the Dolphins have wasted before</h4></span><span class="stamp">5h ago</span></a></li>
-      <li><a href="#"><span class="thumb"><b>IMG</b></span><span><span class="tag" style="color:var(--imcf)"><i></i>Inter Miami</span><h4>The derby matters more than the table right now, and Mascherano knows it</h4></span><span class="stamp">9h ago</span></a></li>
-      <li><a href="#"><span class="thumb"><b>IMG</b></span><span><span class="tag" style="color:var(--mia)"><i></i>Marlins</span><h4>Eury Pérez has quietly become the most valuable arm in the National League East</h4></span><span class="stamp">Yesterday</span></a></li>
-      <li><a href="#"><span class="thumb"><b>IMG</b></span><span><span class="tag" style="color:var(--cyan)"><i></i>High School</span><h4>Columbus and Chaminade meet in Week 2 with a district title already on the line</h4></span><span class="stamp">Yesterday</span></a></li>
-      <li><a href="#"><span class="thumb"><b>IMG</b></span><span><span class="tag" style="color:var(--orange)"><i></i>Gol Gala</span><h4>Inside the third year of Miami's biggest 7v7 tournament</h4></span><span class="stamp">Aug 28</span></a></li>
-      <li><a href="#"><span class="thumb"><b>IMG</b></span><span><span class="tag" style="color:var(--pan)"><i></i>Panthers</span><h4>What a third straight Cup run would actually require from this roster</h4></span><span class="stamp">Aug 27</span></a></li>
-      <li><a href="#"><span class="thumb"><b>IMG</b></span><span><span class="tag" style="color:var(--heat)"><i></i>Heat</span><h4>Miami's summer was quiet. That was probably the point.</h4></span><span class="stamp">Aug 25</span></a></li>
+      <li><a href="#" class="no-thumb"><span><span class="tag" style="color:var(--dol)"><i></i>Dolphins</span><h4>Week 1 in Indianapolis is a schedule gift the Dolphins have wasted before</h4></span><span class="stamp">5h ago</span></a></li>
+      <li><a href="#" class="no-thumb"><span><span class="tag" style="color:var(--imcf)"><i></i>Inter Miami</span><h4>The derby matters more than the table right now, and Mascherano knows it</h4></span><span class="stamp">9h ago</span></a></li>
+      <li><a href="#" class="no-thumb"><span><span class="tag" style="color:var(--mia)"><i></i>Marlins</span><h4>Eury Pérez has quietly become the most valuable arm in the National League East</h4></span><span class="stamp">Yesterday</span></a></li>
+      <li><a href="#" class="no-thumb"><span><span class="tag" style="color:var(--cyan)"><i></i>High School</span><h4>Columbus and Chaminade meet in Week 2 with a district title already on the line</h4></span><span class="stamp">Yesterday</span></a></li>
+      <li><a href="#" class="no-thumb"><span><span class="tag" style="color:var(--orange)"><i></i>Gol Gala</span><h4>Inside the third year of Miami's biggest 7v7 tournament</h4></span><span class="stamp">Aug 28</span></a></li>
+      <li><a href="#" class="no-thumb"><span><span class="tag" style="color:var(--pan)"><i></i>Panthers</span><h4>What a third straight Cup run would actually require from this roster</h4></span><span class="stamp">Aug 27</span></a></li>
+      <li><a href="#" class="no-thumb"><span><span class="tag" style="color:var(--heat)"><i></i>Heat</span><h4>Miami's summer was quiet. That was probably the point.</h4></span><span class="stamp">Aug 25</span></a></li>
     </ul>
   </div>
 
@@ -891,11 +896,12 @@ fetch('/articles.json').then(r => r.json()).then(({posts}) => {
   const [lead, ...rest] = posts;
   const m = SECTION_META[lead.section] || {l:lead.section,c:'orange'};
 
-  document.getElementById('lead').innerHTML = `
-    <div class="photo" style="${lead.image ? '' : `background:
-        radial-gradient(120% 90% at 8% 0%, color-mix(in srgb, var(--${m.c}) 26%, transparent), transparent 62%),
-        linear-gradient(150deg,var(--ink-3),var(--ink-2) 55%,var(--ink))`}">
-      ${lead.image ? `<img src="${esc(lead.image)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}</div>
+  // An empty grey rectangle says less than no rectangle. Only a real
+  // photograph gets a slot here; without one the headline takes the width.
+  const leadEl = document.getElementById('lead');
+  leadEl.classList.toggle('no-photo', !lead.image);
+  leadEl.innerHTML = `
+    ${lead.image ? `<div class="photo"><img src="${esc(lead.image)}" alt=""></div>` : ''}
     <div>
       <span class="tag" style="color:var(--${m.c})"><i></i>${esc(m.l)}</span>
       <h3><a href="${esc(lead.url)}">${esc(lead.title)}</a></h3>
@@ -905,12 +911,11 @@ fetch('/articles.json').then(r => r.json()).then(({posts}) => {
 
   document.querySelector('.stories').innerHTML = rest.slice(0,6).map(p => {
     const mm = SECTION_META[p.section] || {l:p.section,c:'orange'};
+    // Same rule as the lead: a thumbnail only when there is a picture in it.
     const tile = p.image
       ? `<span class="thumb" style="background-image:url('${esc(p.image)}');background-size:cover;background-position:center"></span>`
-      : `<span class="thumb" style="background:
-           radial-gradient(120% 90% at 15% 0%, color-mix(in srgb, var(--${mm.c}) 30%, transparent), transparent 65%),
-           linear-gradient(150deg,var(--ink-3),var(--ink-2))"></span>`;
-    return `<li><a href="${esc(p.url)}">
+      : '';
+    return `<li><a href="${esc(p.url)}" class="${p.image ? '' : 'no-thumb'}">
       ${tile}
       <span><span class="tag" style="color:var(--${mm.c})"><i></i>${esc(mm.l)}</span>
       <h4>${esc(p.title)}</h4></span>

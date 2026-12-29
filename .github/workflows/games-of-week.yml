@@ -35,7 +35,22 @@ jobs:
       - name: Pick the games
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node scripts/games-of-week.mjs
+        run: |
+          set -o pipefail
+          node scripts/games-of-week.mjs 2>&1 | tee /tmp/gow.log
+
+      # Put the reason on the run's Summary page, so a failure can be read
+      # at a glance instead of being buried in the log viewer.
+      - name: Explain a failure
+        if: failure()
+        run: |
+          {
+            echo "### Games of the week failed"
+            echo ''
+            echo '```'
+            tail -25 /tmp/gow.log 2>/dev/null || echo 'the script produced no output'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit
         run: |

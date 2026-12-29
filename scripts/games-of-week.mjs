@@ -184,7 +184,15 @@ async function collect() {
       }
     }
   }
-  if (errors.length) console.error(`${errors.length} upstream misses:\n  ` + errors.slice(0, 8).join('\n  '));
+  const attempted = LEAGUES.length * scanDays.length;
+  if (errors.length) {
+    // Say plainly which kind of failure this is. "Every single request
+    // failed" means ESPN is refusing us, not that it was a quiet week.
+    const total = errors.length === attempted
+      ? `ALL ${attempted} upstream requests failed — ESPN is unreachable or refusing this runner`
+      : `${errors.length} of ${attempted} upstream requests failed`;
+    console.error(`${total}:\n  ` + errors.slice(0, 8).join('\n  '));
+  }
   return out;
 }
 
