@@ -1,28 +1,28 @@
 {
-  "generated": "2026-12-24T20:00:00.000Z",
+  "generated": "2026-12-29T19:00:00.000Z",
   "window": [
-    "2026-12-21",
-    "2026-12-27"
+    "2026-12-28",
+    "2027-01-03"
   ],
-  "note": "Ranked by our desk · Dec 21 – Dec 27",
+  "note": "Ranked by our desk · Dec 28 – Jan 3",
   "games": [
     {
-      "comp": "NBA · Christmas Day",
-      "when": "Fri 2:30 PM · ABC",
-      "matchup": "Heat at Celtics",
-      "why": "Boston is 22–8 and Miami 20–10, two of the East's top teams, in the one Christmas game with a Miami side in it."
+      "comp": "NCAA Football · Fiesta Bowl",
+      "when": "Wed 7:30 PM · TNT",
+      "matchup": "No. 7 Miami vs No. 2 Utah",
+      "why": "Utah is 13–0 and Miami 12–2, the first meeting between the programs, with a semifinal place on the line."
     },
     {
-      "comp": "NFL · Christmas Day",
-      "when": "Fri 4:30 PM · Netflix",
-      "matchup": "Bills at Broncos",
-      "why": "Buffalo is 12–2 and Denver 11–3, the best of the NFL's three Christmas games, with the AFC's top seed at stake."
+      "comp": "NCAA Football · Peach Bowl",
+      "when": "Fri 4:00 PM · ABC",
+      "matchup": "No. 8 BYU vs No. 1 Georgia",
+      "why": "Georgia carries the No. 1 seed into Atlanta, which is as close to a home quarterfinal as this bracket allows."
     },
     {
-      "comp": "Premier League · Boxing Day",
-      "when": "Sat 3:00 PM · NBC",
-      "matchup": "Man City at Newcastle",
-      "why": "City sit second behind Arsenal and close Boxing Day at St James' Park, where Newcastle have won two straight."
+      "comp": "NCAA Football · Cotton Bowl",
+      "when": "Fri 12:00 PM · TNT",
+      "matchup": "No. 11 Iowa vs No. 3 Notre Dame",
+      "why": "Notre Dame has not played since the regular season ended, and Iowa arrives having already won a playoff game."
     }
   ]
 }
